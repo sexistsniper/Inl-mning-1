@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+
+namespace Mastermind
+{
+    struct Row
+    {
+        public char[] Colors;
+
+        public Row(Random rnd)
+        {
+            char[] farger = { 'R', 'O', 'Y', 'G', 'B', 'P' };
+            Colors = new char[4];
+            for (int i = 0; i < Colors.Length; i++)
+            {
+                int index = rnd.Next(farger.Length);
+                Colors[i] = farger[index];
+            }
+        }
+
+        public Row(string input)
+        {
+            Colors = input.ToUpper().ToCharArray();
+        }
+
+     
+        public void PrintRad()
+        {
+            foreach (char f in Colors)
+            {
+                Console.ForegroundColor = FargTillConsoleColor(f);
+                Console.Write("\u2B24"); 
+                Console.ResetColor();
+                Console.Write(" "); 
+            }
+            Console.ResetColor();
+        }
+
+        private static ConsoleColor FargTillConsoleColor(char f)
+        {
+            return f switch
+            {
+                'R' => ConsoleColor.Red,
+                'O' => ConsoleColor.DarkYellow,
+                'Y' => ConsoleColor.Yellow,
+                'G' => ConsoleColor.Green,
+                'B' => ConsoleColor.Blue,
+                'P' => ConsoleColor.Magenta,
+                _ => ConsoleColor.White
+            };
+        }
+
+        
+        public (int svart, int vit) CheckGuess(Row rattRad)
+        {
+            int black = 0; 
+            int white = 0;
+            bool[] rattMark = new bool[Colors.Length]; 
+            bool[] guessMark = new bool[Colors.Length];
+
+           
+            for (int i = 0; i < Colors.Length; i++)
+            {
+                if (Colors[i] == rattRad.Colors[i])
+                {
+                    black++;
+                    rattMark[i] = true;
+                    guessMark[i] = true;
+                }
+            }
+
+            
+            for (int i = 0; i < Colors.Length; i++)
+            {
+                if (guessMark[i]) continue; 
+
+                for (int j = 0; j < Colors.Length; j++)
+                {
+                    if (rattMark[j]) continue;
+
+                    if (Colors[i] == rattRad.Colors[j])
+                    {
+                        white++;
+                        rattMark[j] = true;
+                        break;
+                    }
+                }
+            }
+
+            return (black, white);
+        }
+
+        public static void Printwelcome()
+        {
+            Console.WriteLine("=== Mastermind ===");
+            Console.WriteLine("Färger: R, O, Y, G, B, P");
+            Console.WriteLine("Skriv 'quit' för att avsluta, 'peek' för att fuska.");
+            Console.WriteLine();
+        }
+    }
+
+    class Program
+    {
+        static void Main()
+        {
+          
+            Console.OutputEncoding = Encoding.UTF8;
+
+            bool spelaigen = true;
+            while (spelaigen)
+            {
+                int forsok = 0;
+                int maxForsok = 12;
+
+                Random rnd = new Random();
+                Row slumpadRad = new Row(rnd);
+
+                List<(Row rad, (int svart, int vit) feedback)> historik = new();
+
+                Row.Printwelcome();
+
+                while (forsok < maxForsok)
+                {
+                    Console.WriteLine($"Försök {forsok + 1}/{maxForsok}, skriv din gissning:");
+                    string input = Console.ReadLine().Trim().ToLower();
+
+                    if (input == "quit")
+                        return;
+
+                    if (input == "peek")
+                    {
+                        Console.Write("Rätt rad (fusk): ");
+                        slumpadRad.PrintRad();
+                        Console.WriteLine();
+                        continue;
+                    }
+
+                    if (input.Length != 4)
+                    {
+                        Console.WriteLine("Du måste skriva exakt 4 bokstäver!");
+                        continue;
+                    }
+
+                    string allowed = "ROYGBP";
+                    if (!input.All(c => allowed.Contains(Char.ToUpper(c))))
+                    {
+                        Console.WriteLine("Ogiltig inmatning! Använd bara R,O,Y,G,B,P.");
+                        continue;
+                    }
+
+                    Row gissning = new Row(input);
+                    var feedback = gissning.CheckGuess(slumpadRad);
+
+                    historik.Add((gissning, feedback));
+                    forsok++;
+
+                   
+                    Console.Clear();
+                    Row.Printwelcome();
+                    foreach (var h in historik)
+                    {
+                        h.rad.PrintRad();
+                        Console.Write("  -> ");
+
+                        
+                        for (int i = 0; i < h.feedback.svart; i++)
+                        {
+                            Console.Write("⚫ ");
+                        }
+
+                 
+                        for (int i = 0; i < h.feedback.vit; i++)
+                        {
+                            Console.Write("⚪ ");
+                        }
+
+                        Console.WriteLine();
+                    }
+
+                    if (feedback.svart == 4)
+                    {
+                        Console.WriteLine("🎉 Grattis, du gissade rätt!");
+                        Console.WriteLine("Vill du börja om? (j/n)");
+                        if (Console.ReadLine().ToLower() != "j")
+                            spelaigen = false;
+                        break;
+                    }
+
+                    if (forsok == maxForsok)
+                    {
+                        Console.WriteLine("😢 Du förlorade! Rätt rad var: ");
+                        slumpadRad.PrintRad();
+                        Console.WriteLine();
+                        Console.WriteLine("Vill du börja om? (j/n)");
+                        if (Console.ReadLine().ToLower() != "j")
+                            spelaigen = false;
+                    }
+                }
+            }
+        }
+    }
+}
